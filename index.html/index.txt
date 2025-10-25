@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>カバネリ 期待値計算ダッシュボード</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-2xl">
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-white">パチスロ甲鉄城のカバネリ 期待値計算ツール</h1>
+            <p class="mt-2 text-gray-400">狙う天井を選択して、簡易期待収支を計算します。</p>
+        </header>
+
+        <!-- 入力フォーム -->
+        <div class="bg-gray-800 p-6 md:p-8 rounded-xl shadow-lg mb-8">
+            <h2 class="text-xl font-bold mb-6 text-white border-b border-gray-700 pb-3">現在の状況を入力</h2>
+            <form id="kabaneri-form" class="space-y-4">
+                
+                <div>
+                    <label for="target-mode" class="block text-sm font-medium text-gray-300">狙いのモードを選択</label>
+                    <select id="target-mode" class="mt-1 block w-full rounded-md bg-gray-700 border-gray-600 text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        <option value="1000">G数天井狙い (1000G)</option>
+                        <option value="650">リセット後 短縮天井狙い (650G)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="current-games" class="block text-sm font-medium text-gray-300">現在のゲーム数 (G)</label>
+                        <input type="number" id="current-games" required placeholder="例: 450" class="mt-1 block w-full rounded-md bg-gray-700 border-gray-600 text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="st-thru" class="block text-sm font-medium text-gray-300">STスルー回数</label>
+                        <select id="st-thru" class_="" "mt-1 block w-full rounded-md bg-gray-700 border-gray-600 text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            <option value="0">0回スルー</option>
+                            <option value="1">1回スルー</option>
+                            <option value="2">2回スルー</option>
+                            <option value="3">3回スルー</option>
+                            <option value="4">4回スルー（ST確定）</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
+                    <div>
+                        <label for="kashi-mai" class="block text-sm font-medium text-gray-300">貸出枚数 (枚/1000円)</label>
+                        <select id="kashi-mai" class="mt-1 block w-full rounded-md bg-gray-700 border-gray-600 text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            <option value="46">46枚（主流）</option>
+                            <option value="50">50枚</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="koukan-rate" class="block text-sm font-medium text-gray-300">交換率 (枚/100円)</label>
+                        <select id="koukan-rate" class="mt-1 block w-full rounded-md bg-gray-700 border-gray-600 text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            <option value="5.6">5.6枚（主流）</option>
+                            <option value="5.0">5.0枚（等価）</option>
+                            <option value="5.3">5.3枚</option>
+                            <option value="6.0">6.0枚</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-4">
+                    <button type="button" id="calculate-btn" class="w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-indigo-700 transition-colors">
+                        期待収支を計算する
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 結果表示エリア -->
+        <div id="result-container" class="bg-gray-800 p-6 md:p-8 rounded-xl shadow-lg hidden">
+            <h2 id="result-title" class="text-xl font-bold mb-4 text-white">計算結果</h2>
+            <div class="space-y-3 text-lg">
+                <div class="flex justify-between items-center p-3 bg-gray-700 rounded-md">
+                    <span class="text-gray-400">天井までの残りG数:</span>
+                    <span id="remaining-games" class="font-bold text-white">--- G</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-gray-700 rounded-md">
+                    <span class="text-gray-400">天井までの推定投資額:</span>
+                    <span id="investment-cost" class="font-bold text-white">約 --- 円</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-gray-700 rounded-md">
+                    <span class="text-gray-400">推定 期待獲得枚数:</span>
+                    <span id="expected-payout" class="font-bold text-white">約 --- 枚</span>
+                </div>
+                <div class="flex justify-between items-center p-4 bg-gray-900 rounded-lg mt-4">
+                    <span class="text-lg font-bold text-gray-300">推定 期待収支:</span>
+                    <span id="expected-profit" class="text-3xl font-bold text-indigo-400">--- 円</span>
+                </div>
+            </div>
+            
+            <div id="disclaimer" class="mt-6 p-4 bg-yellow-900 bg-opacity-30 border border-yellow-700 text-yellow-300 rounded-md text-sm">
+                <!-- 免責事項はJSで更新 -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.getElementById('calculate-btn').addEventListener('click', () => {
+            // --- 入力値の取得 ---
+            const targetMode = parseInt(document.getElementById('target-mode').value); // 1000 or 650
+            const currentGames = parseInt(document.getElementById('current-games').value) || 0;
+            const stThru = parseInt(document.getElementById('st-thru').value);
+            const kashiMai = parseFloat(document.getElementById('kashi-mai').value); // 46枚/1000円
+            const koukanRate = parseFloat(document.getElementById('koukan-rate').value); // 5.6枚/100円
+
+            // --- パラメータ設定 ---
+            const COIN_MOCHI_GAMES_PER_50MAI = 33; // 50枚あたりの回転数
+            const EXPECTED_PAYOUT_NORMAL = 400; // 0-3スルー時のST期待枚数（仮）
+            const EXPECTED_PAYOUT_4THRU = 650; // 4スルー時のST期待枚数（仮）
+            const RESET_650_PAYOUT = 400; // リセット天井(650G)からの期待枚数（ST当選と仮定）
+
+            // --- 計算ロジック ---
+            const GAME_TENJOU = targetMode; // 1000 or 650
+
+            // 1. 1枚あたりの金額（円）
+            const yenPerMai = 100 / koukanRate;
+
+            // 2. 1Gあたりの必要枚数
+            const maiPerGame = 50 / COIN_MOCHI_GAMES_PER_50MAI;
+
+            // 3. 天井までの残りG数
+            let remainingGames = GAME_TENJOU - currentGames;
+            if (remainingGames < 0) remainingGames = 0;
+
+            // 4. 天井までの推定投資枚数
+            const maiNeeded = remainingGames * maiPerGame;
+
+            // 5. 天井までの推定投資額（円）
+            const investmentCost = (maiNeeded / kashiMai) * 1000;
+
+            // 6. 期待獲得枚数
+            let expectedPayout;
+            let resultTitleText;
+            let disclaimerText;
+
+            if (GAME_TENJOU === 650) {
+                // リセット(650G)天井狙いの場合
+                expectedPayout = RESET_650_PAYOUT;
+                resultTitleText = "リセット後 短縮天井(650G)狙い 計算結果";
+                disclaimerText = `
+                    <h4 class="font-bold">【免責事項】</h4>
+                    <p class="mt-1">本計算は、リセット後の短縮天井(650G)到達を仮定した簡易シミュレーションです。期待枚数は<span class="font-bold text-white">${Math.round(RESET_650_PAYOUT)}枚</span>（ST当選と仮定）で計算しています。コイン持ち（33G/50枚で計算）や期待枚数は仮の平均値であり、実際の収支を保証するものではありません。</p>
+                `;
+            } else {
+                // G数(1000G)天井狙いの場合
+                expectedPayout = (stThru === 4) ? EXPECTED_PAYOUT_4THRU : EXPECTED_PAYOUT_NORMAL;
+                resultTitleText = `G数天井(1000G)狙い (${stThru}スルー) 計算結果`;
+                disclaimerText = `
+                    <h4 class="font-bold">【免責事項】</h4>
+                    <p class="mt-1">本計算は、G数天井(1000G)到達を仮定した簡易シミュレーションです。期待枚数は<span class="font-bold text-white">${expectedPayout}枚</span>で計算しています。コイン持ち（33G/50枚で計算）や期待枚数は仮の平均値であり、実際の収支を保証するものではありません。CZやボーナスのヒキ、美馬STなどにより結果は大きく変動します。</p>
+                `;
+            }
+
+            // 7. 期待獲得金額（円）
+            const expectedPayoutYen = expectedPayout * yenPerMai;
+
+            // 8. 期待収支（円）
+            const expectedProfit = expectedPayoutYen - investmentCost;
+
+            // --- 結果の表示 ---
+            document.getElementById('result-title').textContent = resultTitleText;
+            document.getElementById('remaining-games').textContent = `${remainingGames} G`;
+            document.getElementById('investment-cost').textContent = `約 ${Math.round(investmentCost).toLocaleString()} 円`;
+            document.getElementById('expected-payout').textContent = `約 ${Math.round(expectedPayout)} 枚`;
+            document.getElementById('disclaimer').innerHTML = disclaimerText;
+            
+            const profitElement = document.getElementById('expected-profit');
+            profitElement.textContent = `${Math.round(expectedProfit).toLocaleString()} 円`;
+            
+            // 収支に応じて色を変更
+            if (expectedProfit > 0) {
+                profitElement.className = "text-3xl font-bold text-green-400"; // プラス収支
+            } else {
+                profitElement.className = "text-3xl font-bold text-red-400"; // マイナス収支
+            }
+
+            document.getElementById('result-container').classList.remove('hidden');
+        });
+    </script>
+
+</body>
+</html>
+
